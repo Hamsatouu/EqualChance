@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EqualChance (maquette de projet d'école)</title>
+<style>
+:root{--ink:#14213d;--soft:#5b6780;--blue:#0b6fb8;--grad:linear-gradient(90deg,#5b2fd1,#0d8a6a)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#f6f4ff,#eaf7fd);color:var(--ink);line-height:1.5}
+header,main,footer{max-width:960px;margin:0 auto;padding:16px 20px}
+.logo{font-weight:800;font-size:1.4rem}.logo span{color:var(--blue)}
+nav a{margin-right:14px;color:var(--blue);text-decoration:none;font-weight:600}
+.hero{background:#fff;border-radius:18px;padding:24px;box-shadow:0 6px 24px #14213d14}
+.hero h1{margin:0 0 6px;font-size:1.7rem}
+.bar{height:10px;background:#e6e9f2;border-radius:99px;overflow:hidden}.bar div{height:100%;width:0;background:var(--grad);transition:width .3s}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+select,input[type=search]{padding:10px;border:1px solid #d5dae8;border-radius:10px;font:inherit;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 16px #14213d12;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:1rem}.card p{margin:0;color:var(--soft);font-size:.9rem}
+.tag{display:inline-block;background:#eee9ff;border-radius:99px;padding:2px 10px;margin:0 4px 4px 0;font-size:.78rem}
+button{margin-top:auto;border:0;border-radius:10px;padding:10px;font:inherit;font-weight:600;color:#fff;background:var(--grad);cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+label.step{display:block;font-size:.9rem}
+footer{color:var(--soft);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">EQUAL <span>CHANCE</span></div>
+  <nav><a href="#parcours">Parcours</a><a href="#mentorat">Mentorat</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Même ambition, même chance</h1>
+    <p>Préparer l'entrée dans les écoles Airbus, gratuitement et avec un accompagnement.</p>
+    <p id="progressText" aria-live="polite"></p>
+    <div class="bar"><div id="progress"></div></div>
+  </section>
+  <h2 id="parcours">Parcours d'entrée</h2>
+  <div class="filters"><select id="school" aria-label="École"></select></div>
+  <div class="grid" id="paths"></div>
+  <h2 id="mentorat">Mentorat</h2>
+  <div class="filters"><input type="search" id="search" placeholder="Rechercher : oral, stress, dossier..." aria-label="Rechercher un mentor"></div>
+  <div class="grid" id="mentors"></div>
+</main>
+<footer>Maquette d'un projet d'école, sans lien officiel avec Airbus. Mentors fictifs, demandes simulées.</footer>
+<script>
+const L="Lycée Airbus",C="Airbus Cybersecurity School",F="Airbus Flight Academy";
+const paths=[
+ {title:"Comprendre le concours du lycée",school:L,time:"10 min",steps:["Vérifier le niveau demandé (après le brevet)","Découvrir les bacs professionnels","S'entraîner sur un sujet blanc"]},
+ {title:"Comprendre le parcours cybersécurité",school:C,time:"12 min",steps:["Préparer le CV","Rédiger la lettre de motivation","S'entraîner à l'entretien vidéo"]},
+ {title:"Comprendre le parcours pilote",school:F,time:"12 min",steps:["Vérifier l'âge et le diplôme","Travailler l'anglais","Préparer les tests et l'examen médical"]}];
+const mentors=[
+ {name:"Nadia Benali",job:"PMO",schools:[L],skills:["Organisation","Oral","Méthode"]},
+ {name:"Yassin Diallo",job:"Monteur mécanique",schools:[L,F],skills:["Mécanique","Terrain","Conseils"]},
+ {name:"Camille Roux",job:"Contrôle qualité",schools:[L],skills:["Rigueur","QCM","Dossier"]},
+ {name:"Inès Martin",job:"Analyste cybersécurité",schools:[C],skills:["Cyber","CV/LM","Entretien"]},
+ {name:"Lucas Perrin",job:"Instructeur simulateur",schools:[F],skills:["Aptitudes","Stress","Oral"]}];
+const done=new Set(),asked=new Set();
+const $=id=>document.getElementById(id);
+$("school").innerHTML='<option value="">École : toutes</option>'+[L,C,F].map(s=>`<option>${s}</option>`).join("");
+const tags=list=>list.map(t=>`<span class="tag">${t}</span>`).join("");
+function renderPaths(){
+  const s=$("school").value;
+  $("paths").innerHTML=paths.map((p,i)=>({p,i})).filter(x=>!s||x.p.school===s).map(({p,i})=>`
+    <div class="card"><h3>${p.title}</h3><div>${tags([p.school,p.time])}</div>
+    ${p.steps.map((step,j)=>`<label class="step"><input type="checkbox" data-step="${i}-${j}" ${done.has(i+"-"+j)?"checked":""}> ${step}</label>`).join("")}</div>`).join("");
+}
+function renderMentors(){
+  const s=$("school").value,q=$("search").value.toLowerCase();
+  const list=mentors.filter(m=>(!s||m.schools.includes(s))&&[m.name,m.job,...m.skills].join(" ").toLowerCase().includes(q));
+  $("mentors").innerHTML=list.map(m=>`
+    <div class="card"><h3>${m.name}</h3><p>${m.job} · ${m.schools.join(", ")}</p><div>${tags(m.skills)}</div>
+    <button data-mentor="${m.name}" ${asked.has(m.name)?"disabled":""}>${asked.has(m.name)?"Demande envoyée":"Demander un créneau"}</button></div>`).join("")||"<p>Aucun mentor trouvé.</p>";
+}
+function renderProgress(){
+  const total=paths.reduce((n,p)=>n+p.steps.length,0);
+  $("progressText").textContent=`Ta progression : ${done.size} étape(s) sur ${total}`;
+  $("progress").style.width=(100*done.size/total)+"%";
+}
+$("school").addEventListener("change",()=>{renderPaths();renderMentors()});
+$("search").addEventListener("input",renderMentors);
+$("paths").addEventListener("change",e=>{const k=e.target.dataset.step;e.target.checked?done.add(k):done.delete(k);renderProgress()});
+$("mentors").addEventListener("click",e=>{const m=e.target.dataset.mentor;if(m){asked.add(m);renderMentors()}});
+renderPaths();renderMentors();renderProgress();
+</script>
+</body>
+</html>
